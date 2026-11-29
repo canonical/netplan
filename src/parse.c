@@ -2288,15 +2288,15 @@ handle_routes(NetplanParser* npp, yaml_node_t* node, __unused const void* _, GEr
         if (       (   g_ascii_strcasecmp(route->scope, "link") == 0
                     || g_ascii_strcasecmp(route->scope, "host") == 0)
                 && !route->to) {
-            yaml_error(npp, node, error, "link and host routes must specify a 'to' IP");
+            yaml_error(npp, entry, error, "link and host routes must specify a 'to' IP");
             goto err;
         } else if (   g_ascii_strcasecmp(route->type, "unicast") == 0
                    && g_ascii_strcasecmp(route->scope, "global") == 0
                    && (!route->to || !route->via)) {
-            yaml_error(npp, node, error, "global unicast route must include both a 'to' and 'via' IP");
+            yaml_error(npp, entry, error, "global unicast route must include both a 'to' and 'via' IP");
             goto err;
         } else if (g_ascii_strcasecmp(route->type, "unicast") != 0 && !route->to) {
-            yaml_error(npp, node, error, "non-unicast routes must specify a 'to' IP");
+            yaml_error(npp, entry, error, "non-unicast routes must specify a 'to' IP");
             goto err;
         }
 

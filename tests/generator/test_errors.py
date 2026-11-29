@@ -657,6 +657,23 @@ class TestConfigErrors(TestBase):
         - 192.168.14.2/24
         - 2001:FFfe::1/64''', expect_fail=True)
 
+    def test_route_error_reports_correct_line(self):
+        err = self.generate('''network:
+  version: 2
+  ethernets:
+    engreen:
+      addresses: [192.168.14.2/24]
+      routes:
+        - to: 10.10.0.0/16
+          via: 192.168.14.1
+        - to: 0.0.0.0/0
+          type: prohibit
+          scope: global
+        - to: 192.168.50.0/24
+          scope: global''', expect_fail=True)
+        self.assertIn('a.yaml:12:', err)
+        self.assertIn('global unicast route must include both', err)
+
     def test_device_bad_route_mtu(self):
         err = self.generate('''network:
   version: 2
