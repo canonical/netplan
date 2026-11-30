@@ -41,8 +41,8 @@ class TestNetworkd(TestBase):
       routes:
         - to: 10.20.30.123/24
           via: 10.20.30.1''')
-        self.assertIn("route destination '10.20.30.123/24' has host bits set", err)
-        self.assertIn("canonical network is '10.20.30.0/24'", err)
+        self.assertIn("route destination '10.20.30.123/24' has host bits set; "
+                      "canonical network is '10.20.30.0/24'", err)
 
     def test_route_noncanonical_destination_v6(self):
         err = self.generate('''network:
@@ -53,8 +53,8 @@ class TestNetworkd(TestBase):
       routes:
         - to: 2001:db8:1234:5678:abcd::1234/64
           via: "2001:db8:1234:5678::1"''')
-        self.assertIn("route destination '2001:db8:1234:5678:abcd::1234/64' has host bits set", err)
-        self.assertIn("canonical network is '2001:db8:1234:5678::/64'", err)
+        self.assertIn("route destination '2001:db8:1234:5678:abcd::1234/64' has host bits set; "
+                      "canonical network is '2001:db8:1234:5678::/64'", err)
 
     def test_route_v4_single(self):
         self.generate('''network:
