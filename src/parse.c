@@ -2056,6 +2056,8 @@ handle_routes_ip(NetplanParser* npp, yaml_node_t* node, const void* data, GError
 STATIC void
 warn_noncanonical_route_destination(const char *addr)
 {
+    /* Warn if the route destination has host bits set (non-canonical network) */
+    /* Work on a copy so the original route text remains unchanged. */
     g_autofree char *copy = g_strdup(addr);
     char *slash = strrchr(copy, '/');
     char *end;
@@ -2080,7 +2082,7 @@ warn_noncanonical_route_destination(const char *addr)
 
     if (errno || !*slash || *end || prefix > size * 8 ||
         inet_pton(family, copy, ip) != 1)
-        return;
+        return;  /* No warning is needed if the address is already aligned to the prefix. */
 
     memcpy(network, ip, size);
     full_bytes = prefix / 8;
@@ -2106,9 +2108,10 @@ STATIC gboolean
 handle_routes_destination(NetplanParser *npp, yaml_node_t *node, __unused const void *data, GError **error)
 {
     const char *addr = scalar(node);
-    if (g_strcmp0(addr, "default") != 0){ /* netplan-feature: default-routes */
+    if (g_strcmp0(addr, "default") != 0) { /* netplan-feature: default-routes */
         warn_noncanonical_route_destination(addr);
-        return handle_routes_ip(npp, node, route_offset(to), error);}
+        return handle_routes_ip(npp, node, route_offset(to), error);
+    }
     set_str_if_null(npp->current.route->to, addr);
     return TRUE;
 }
