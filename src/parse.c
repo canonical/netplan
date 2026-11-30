@@ -2053,12 +2053,62 @@ handle_routes_ip(NetplanParser* npp, yaml_node_t* node, const void* data, GError
     return TRUE;
 }
 
+STATIC void
+warn_noncanonical_route_destination(const char *addr)
+{
+    g_autofree char *copy = g_strdup(addr);
+    char *slash = strrchr(copy, '/');
+    char *end;
+    char canonical[INET6_ADDRSTRLEN];
+    unsigned char ip[16], network[16];
+    guint64 prefix;
+    int family;
+    gsize size, full_bytes, remaining_bits;
+
+    if (!slash)
+        return;
+
+    *slash++ = '\0';
+    family = get_ip_family(addr);
+
+    if (family < 0)
+        return;  /* Existing parser validation will report malformed addresses. */
+
+    size = family == AF_INET ? 4 : 16;
+    errno = 0;
+    prefix = g_ascii_strtoull(slash, &end, 10);
+
+    if (errno || !*slash || *end || prefix > size * 8 ||
+        inet_pton(family, copy, ip) != 1)
+        return;
+
+    memcpy(network, ip, size);
+    full_bytes = prefix / 8;
+    remaining_bits = prefix % 8;
+
+    if (remaining_bits)
+        network[full_bytes] &= (unsigned char) (0xffU << (8 - remaining_bits));
+
+    if (full_bytes + (remaining_bits != 0) < size)
+        memset(network + full_bytes + (remaining_bits != 0), 0,
+               size - full_bytes - (remaining_bits != 0));
+
+    if (memcmp(ip, network, size) != 0) {
+        inet_ntop(family, network, canonical, sizeof(canonical));
+        g_warning(
+            "route destination '%s' has host bits set; "
+            "canonical network is '%s/%s'",
+            addr, canonical, slash);
+    }
+}
+
 STATIC gboolean
 handle_routes_destination(NetplanParser *npp, yaml_node_t *node, __unused const void *data, GError **error)
 {
     const char *addr = scalar(node);
-    if (g_strcmp0(addr, "default") != 0) /* netplan-feature: default-routes */
-        return handle_routes_ip(npp, node, route_offset(to), error);
+    if (g_strcmp0(addr, "default") != 0){ /* netplan-feature: default-routes */
+        warn_noncanonical_route_destination(addr);
+        return handle_routes_ip(npp, node, route_offset(to), error);}
     set_str_if_null(npp->current.route->to, addr);
     return TRUE;
 }
