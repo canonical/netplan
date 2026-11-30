@@ -432,6 +432,24 @@ test_parse_utf8_characters(__unused void** state)
     free(yaml);
 }
 
+/* Branch coverage for warn_noncanonical_route_destination(); function authored by MAI Code 2. */
+void
+test_netplan_parser_noncanonical_route_destination_warning(__unused void** state)
+{
+    void warn_noncanonical_route_destination(const char *addr);
+
+    warn_noncanonical_route_destination("10.20.30.123");       /* no prefix */
+    warn_noncanonical_route_destination("invalid/24");          /* invalid family */
+    warn_noncanonical_route_destination("10.20.30.123/");       /* empty prefix */
+    warn_noncanonical_route_destination("10.20.30.123/abc");    /* non-numeric prefix */
+    warn_noncanonical_route_destination("10.20.30.123/18446744073709551616"); /* prefix overflow */
+    warn_noncanonical_route_destination("10.20.30.123/33");     /* prefix out of range */
+    warn_noncanonical_route_destination("10.20.30.123/24");     /* non-canonical IPv4 */
+    warn_noncanonical_route_destination("10.20.30.0/24");       /* canonical IPv4 */
+    warn_noncanonical_route_destination("2001:db8:1::1234/64"); /* non-canonical IPv6 */
+    warn_noncanonical_route_destination("2001:db8:1::/64");     /* canonical IPv6 */
+}
+
 int
 setup(__unused void** state)
 {
@@ -465,6 +483,7 @@ main()
            cmocka_unit_test(test_parser_flags_bad_flags),
            cmocka_unit_test(test_parser_flags_ignore_errors),
            cmocka_unit_test(test_parse_utf8_characters),
+           cmocka_unit_test(test_netplan_parser_noncanonical_route_destination_warning),
        };
 
        return cmocka_run_group_tests(tests, setup, tear_down);
