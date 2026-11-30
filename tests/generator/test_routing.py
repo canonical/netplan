@@ -32,6 +32,30 @@ class TestNetworkd(TestBase):
           via: 192.168.14.20''', expect_fail=True)
         self.assertIn("Error in network definition: invalid IP family '-1'", err)
 
+    def test_route_noncanonical_destination_v4(self):
+        err = self.generate('''network:
+  version: 2
+  ethernets:
+    engreen:
+      addresses: ["10.20.30.10/24"]
+      routes:
+        - to: 10.20.30.123/24
+          via: 10.20.30.1''')
+        self.assertIn("route destination '10.20.30.123/24' has host bits set; "
+                      "canonical network is '10.20.30.0/24'", err)
+
+    def test_route_noncanonical_destination_v6(self):
+        err = self.generate('''network:
+  version: 2
+  ethernets:
+    engreen:
+      addresses: ["2001:db8:1234:5678::10/64"]
+      routes:
+        - to: 2001:db8:1234:5678:abcd::1234/64
+          via: "2001:db8:1234:5678::1"''')
+        self.assertIn("route destination '2001:db8:1234:5678:abcd::1234/64' has host bits set; "
+                      "canonical network is '2001:db8:1234:5678::/64'", err)
+
     def test_route_v4_single(self):
         self.generate('''network:
   version: 2
