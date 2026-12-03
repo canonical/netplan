@@ -415,11 +415,11 @@ Match devices by MAC when setting options like: `wakeonlan` or `*-offload`.
   > respond to Router Advertisements. If unset, the back end uses its own
   > default.
   >
-  > Note that the `networkd` back end processes Router Advertisements in
-  > userspace on each interface it configures for IPv6. It sets the `accept_ra`
-  > sysctl of the interface to `0`, which disables the kernel's own handling of
-  > Router Advertisements. This happens whatever the value of this key is,
-  > including when it is unset.
+  > Note that the `networkd` back end processes Router Advertisements itself on
+  > each interface it configures for IPv6. It sets the `accept_ra` setting of
+  > the kernel to `0` for that interface, which disables the kernel's own
+  > handling of Router Advertisements. This happens whatever the value of this
+  > key is, including when it is unset.
 
 - **`ra-overrides`** (mapping) – since 1.1
 
