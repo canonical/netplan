@@ -7,6 +7,9 @@ network:
        - 192.168.3.30/24
       dhcp4: no
       routes:
+       - to: default
+         via: 192.168.3.1
+         table: 101
        - to: 192.168.3.0/24
          via: 192.168.3.1
          table: 101
@@ -20,6 +23,9 @@ network:
       routes:
        - to: default
          via: 192.168.5.1
+       - to: default
+         via: 192.168.5.1
+         table: 102
        - to: 192.168.5.0/24
          via: 192.168.5.1
          table: 102
