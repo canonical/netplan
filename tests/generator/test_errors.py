@@ -263,6 +263,14 @@ class TestConfigErrors(TestBase):
           hidden: maybe''', expect_fail=True)
         self.assertIn("invalid boolean value 'maybe'", err)
 
+    def test_invalid_ignore_carrier(self):
+        err = self.generate('''network:
+  version: 2
+  ethernets:
+    eth0:
+      ignore-carrier: maybe''', expect_fail=True)
+        self.assertIn("invalid boolean value 'maybe'", err)
+
     def test_invalid_ipv4_address(self):
         err = self.generate('''network:
   version: 2
