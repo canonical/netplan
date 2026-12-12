@@ -843,7 +843,10 @@ _netplan_netdef_write_network_file(
         g_string_append_printf(network, "IPv6MTUBytes=%d\n", def->ipv6_mtubytes);
     }
 
-    if (def->type >= NETPLAN_DEF_TYPE_VIRTUAL || def->ignore_carrier)
+    /* Virtual interfaces ignore the carrier by default, but an explicit
+     * "ignore-carrier: false" is honoured for every type. */
+    if (def->ignore_carrier_setting == NETPLAN_TRISTATE_TRUE ||
+        (def->ignore_carrier_setting == NETPLAN_TRISTATE_UNSET && def->type >= NETPLAN_DEF_TYPE_VIRTUAL))
         g_string_append(network, "ConfigureWithoutCarrier=yes\n");
 
     if (def->critical) {

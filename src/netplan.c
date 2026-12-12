@@ -786,8 +786,7 @@ _serialize_yaml(
         YAML_NONNULL_STRING_PLAIN(event, emitter, "critical", "false");
     }
 
-    if (def->ignore_carrier)
-        YAML_NONNULL_STRING_PLAIN(event, emitter, "ignore-carrier", "true");
+    YAML_BOOL_TRISTATE(def, event, emitter, "ignore-carrier", def->ignore_carrier_setting);
 
     if (def->ip4_addresses || def->ip6_addresses || def->address_options)
         write_addresses(event, emitter, def);

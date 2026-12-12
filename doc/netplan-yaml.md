@@ -371,6 +371,9 @@ Match devices by MAC when setting options like: `wakeonlan` or `*-offload`.
 
   > (networkd back end only) Allow the specified interface to be configured even
   > if it has no carrier.
+  > Virtual interfaces (bridges, bonds, VLANs, tunnels, ...) ignore the carrier by
+  > default. Set this to `false` explicitly to make such an interface wait for a
+  > carrier before being configured.
 
 - **`critical`** (boolean or scalar)
 
