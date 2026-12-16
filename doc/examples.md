@@ -409,9 +409,9 @@ network:
 
 # How to configure source routing
 
-In the example below, ens3 is on the 192.168.3.0/24 network and ens5 is on the 192.168.5.0/24 network. This enables clients on either network to connect to the other and allow the response to come from the correct interface.
+In the example below, ens3 is on the 192.168.3.0/24 network and ens5 is on the 192.168.5.0/24 network. Each interface has its own routing table, and a routing policy rule sends traffic from that network to the matching table. Each table also contains a default route through the gateway of its interface. Without this default route, traffic from that interface falls back to the main routing table and leaves through the other interface. This way, traffic always leaves through the interface that belongs to its source address. Both interfaces can therefore reach other networks.
 
-Furthermore, the default route is still assigned to ens5 allowing any other traffic to go through it.
+Furthermore, the main routing table still has a default route through ens5, so any other traffic goes through it.
 
 ```yaml
 network:
@@ -423,6 +423,9 @@ network:
         - 192.168.3.30/24
       dhcp4: no
       routes:
+        - to: default
+          via: 192.168.3.1
+          table: 101
         - to: 192.168.3.0/24
           via: 192.168.3.1
           table: 101
@@ -436,6 +439,9 @@ network:
       routes:
         - to: default
           via: 192.168.5.1
+        - to: default
+          via: 192.168.5.1
+          table: 102
         - to: 192.168.5.0/24
           via: 192.168.5.1
           table: 102
