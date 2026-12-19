@@ -439,4 +439,8 @@ struct netplan_net_definition {
     NetplanTristate bridge_learning;
 
     NetplanRAOverrides ra_overrides;
+
+    /* Explicit value of "ignore-carrier", to tell "false" from unset.
+     * ignore_carrier above stays TRUE only for an explicit "true". */
+    NetplanTristate ignore_carrier_setting;
 };

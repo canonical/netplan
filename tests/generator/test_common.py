@@ -19,7 +19,7 @@
 import os
 import textwrap
 
-from .base import UDEV_NO_MAC_RULE, TestBase, ND_DHCP4, ND_DHCP6, ND_DHCPYES, ND_EMPTY, NM_MANAGED, NM_UNMANAGED
+from .base import UDEV_NO_MAC_RULE, TestBase, ND_DHCP, ND_DHCP4, ND_DHCP6, ND_DHCPYES, ND_EMPTY, NM_MANAGED, NM_UNMANAGED
 
 
 class TestNetworkd(TestBase):
@@ -663,6 +663,63 @@ Name=eth0
 LinkLocalAddressing=ipv6
 ConfigureWithoutCarrier=yes
 '''})
+
+    def test_eth_ignore_carrier_false(self):
+        self.generate('''network:
+  version: 2
+  ethernets:
+    eth0:
+      ignore-carrier: no
+''')
+
+        self.assert_networkd({'eth0.network': '''[Match]
+Name=eth0
+
+[Network]
+LinkLocalAddressing=ipv6
+'''})
+
+    def test_virtual_ignore_carrier_unset_is_ignored_by_default(self):
+        self.generate('''network:
+  version: 2
+  bridges:
+    br0:
+      dhcp4: true
+    br1:
+      dhcp4: true
+      ignore-carrier: true
+''')
+
+        self.assert_networkd({'br0.netdev': '[NetDev]\nName=br0\nKind=bridge\n',
+                              'br0.network': ND_DHCP % ('br0', 'ipv4', '\nConfigureWithoutCarrier=yes', 'true'),
+                              'br1.netdev': '[NetDev]\nName=br1\nKind=bridge\n',
+                              'br1.network': ND_DHCP % ('br1', 'ipv4', '\nConfigureWithoutCarrier=yes', 'true')})
+
+    def test_virtual_ignore_carrier_false_is_honoured(self):
+        '''LP: #2084915'''
+        self.generate('''network:
+  version: 2
+  ethernets:
+    eth0: {}
+    eth1: {}
+  bonds:
+    bond0:
+      dhcp4: true
+      ignore-carrier: no
+      interfaces: [eth0]
+  bridges:
+    br0:
+      dhcp4: true
+      ignore-carrier: false
+      interfaces: [eth1]
+''')
+
+        self.assert_networkd({'bond0.netdev': '[NetDev]\nName=bond0\nKind=bond\n',
+                              'bond0.network': ND_DHCP4 % 'bond0',
+                              'br0.netdev': '[NetDev]\nName=br0\nKind=bridge\n',
+                              'br0.network': ND_DHCP4 % 'br0',
+                              'eth0.network': '[Match]\nName=eth0\n\n[Network]\nLinkLocalAddressing=no\nBond=bond0\n',
+                              'eth1.network': '[Match]\nName=eth1\n\n[Network]\nLinkLocalAddressing=no\nBridge=br0\n'})
 
     def test_gateway4(self):
         err = self.generate('''network:

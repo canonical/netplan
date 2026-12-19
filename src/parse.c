@@ -724,6 +724,21 @@ handle_netdef_tristate(NetplanParser* npp, yaml_node_t* node, const void* data, 
 }
 
 /**
+ * Handler for "ignore-carrier": keeps the tri-state (to tell an explicit
+ * "false" from unset) and the legacy boolean in sync.
+ */
+STATIC gboolean
+handle_netdef_ignore_carrier(NetplanParser* npp, yaml_node_t* node, __unused const void* _, GError** error)
+{
+    NetplanNetDefinition* netdef = npp->current.netdef;
+    if (!handle_generic_tristate(npp, node, netdef, netdef_offset(ignore_carrier_setting), error))
+        return FALSE;
+    netdef->ignore_carrier = netdef->ignore_carrier_setting == NETPLAN_TRISTATE_TRUE;
+    mark_data_as_dirty(npp, &netdef->ignore_carrier);
+    return TRUE;
+}
+
+/**
  * Generic handler for setting a npp->current.netdef guint field from a scalar node
  * @data: offset into NetplanNetDefinition where the guint field to write is located
  */
@@ -3006,7 +3021,7 @@ static const mapping_entry_handler ra_overrides_handlers[] = {
     {"activation-mode", YAML_SCALAR_NODE, {.generic=handle_activation_mode}, netdef_offset(activation_mode)}, \
     {"addresses", YAML_SEQUENCE_NODE, {.generic=handle_addresses}, NULL}, \
     {"critical", YAML_SCALAR_NODE, {.generic=handle_critical}, NULL}, \
-    {"ignore-carrier", YAML_SCALAR_NODE, {.generic=handle_netdef_bool}, netdef_offset(ignore_carrier)}, \
+    {"ignore-carrier", YAML_SCALAR_NODE, {.generic=handle_netdef_ignore_carrier}, NULL}, \
     {"dhcp4", YAML_SCALAR_NODE, {.generic=handle_netdef_bool}, netdef_offset(dhcp4)}, \
     {"dhcp6", YAML_SCALAR_NODE, {.generic=handle_netdef_bool}, netdef_offset(dhcp6)}, \
     {"dhcp-identifier", YAML_SCALAR_NODE, {.generic=handle_dhcp_identifier}, NULL}, \

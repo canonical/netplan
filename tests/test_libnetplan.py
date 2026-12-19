@@ -540,6 +540,22 @@ class TestState(TestBase):
         self.assertIn('Invalid argument', str(context.exception))
         self.assertEqual(context.exception.error, context.exception.errno)
 
+    def test_dump_yaml_ignore_carrier_roundtrip(self):
+        state = state_from_yaml(self.confdir, '''network:
+  bridges:
+    br0:
+      ignore-carrier: false
+    br1:
+      ignore-carrier: true
+    br2:
+      dhcp4: true''')
+        output = io.StringIO()
+        state._dump_yaml(output)
+        bridges = yaml.safe_load(output.getvalue())['network']['bridges']
+        self.assertIs(bridges['br0']['ignore-carrier'], False)
+        self.assertIs(bridges['br1']['ignore-carrier'], True)
+        self.assertNotIn('ignore-carrier', bridges['br2'])
+
     def test_dump_yaml_empty_state(self):
         state = netplan.State()
         with tempfile.TemporaryFile() as f:
