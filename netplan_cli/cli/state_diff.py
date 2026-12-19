@@ -487,7 +487,7 @@ class NetplanDiffState():
             # the system representation:
             if route.to != 'default':
                 ip_prefix = route.to.split('/')
-                if ip_prefix[1] == '32' or ip_prefix[1] == '128':
+                if len(ip_prefix) == 2 and (ip_prefix[1] == '32' or ip_prefix[1] == '128'):
                     route.to = ip_prefix[0]
 
             new_routes_set.add(route)

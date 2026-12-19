@@ -2071,6 +2071,59 @@ class TestNetplanDiff(unittest.TestCase):
         self.assertListEqual([], missing_system)
         self.assertListEqual([], missing_netplan)
 
+    def test_diff_host_routes_without_prefix(self):
+        ''' Netplan allows host routes without /32 or /128 prefix. '''
+        with open(self.path, "w") as f:
+            f.write('''network:
+  ethernets:
+    eth0:
+      routes:
+        - to: 1:2:3::4
+          via: 1:2:3::1
+        - to: 1.2.3.4
+          via: 192.168.0.1''')
+
+        netplan_state = NetplanConfigState(rootdir=self.workdir.name)
+        system_state = Mock(spec=SystemConfigState)
+
+        system_state.get_data.return_value = {
+            'netplan-global-state': {},
+            'eth0': {
+                'name': 'eth0',
+                'id': 'eth0',
+                'index': 2,
+                'routes': [
+                    {
+                        'to': '1.2.3.4',
+                        'via': '192.168.0.1',
+                        'type': 'unicast',
+                        'scope': 'global',
+                        'protocol': 'kernel',
+                        'family': 2,
+                        'table': 'main'
+                    },
+                    {
+                        'to': '1:2:3::4',
+                        'via': '1:2:3::1',
+                        'type': 'unicast',
+                        'scope': 'global',
+                        'protocol': 'kernel',
+                        'family': 10,
+                        'table': 'main'
+                    }
+                ]
+            }
+        }
+        system_state.interface_list = []
+
+        diff = NetplanDiffState(system_state, netplan_state)
+        diff_data = diff.get_diff()
+
+        missing_system = diff_data.get('interfaces', {}).get('eth0', {}).get('system_state', {}).get('missing_routes', [])
+        missing_netplan = diff_data.get('interfaces', {}).get('eth0', {}).get('netplan_state', {}).get('missing_routes', [])
+        self.assertListEqual([], missing_system)
+        self.assertListEqual([], missing_netplan)
+
     def test_diff_compressed_ipv6_routes(self):
         with open(self.path, "w") as f:
             f.write('''network:
